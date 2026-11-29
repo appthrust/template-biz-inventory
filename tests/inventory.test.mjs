@@ -54,3 +54,18 @@ test("identifiers are bounded integer database keys", () => {
   assert.equal(identifier("42"), 42);
   for (const value of ["1e2", "1.1", "0", "-1", "2147483648", null]) assert.throws(() => identifier(value));
 });
+
+test("health probe returns 200 ok without a database or credentials", async () => {
+  const databaseUrl = process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL;
+  try {
+    const { GET } = await import("../app/healthz/route.ts");
+    const response = GET();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
+    assert.equal(await response.text(), "ok");
+  } finally {
+    if (databaseUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = databaseUrl;
+  }
+});
